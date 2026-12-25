@@ -1,9 +1,14 @@
-# Paw Parcel
-Help Bun finish three streets before losing three hearts. Jump over puddles, grab paw biscuits (+10) and pass mailboxes (+100). A perfect run scores 660.
+# Paw Parcel 3D
 
-Open index.html directly in a browser. No installation or internet needed.
+[Play in your browser](https://taru2255.github.io/paw-parcel/)
 
-- Tap the playfield or press Space / ↑ to start and jump. Jump again in the air for extra height.
-- Press P or use Pause to take a break. Best score is saved locally when browser storage is available.
+Pick a Husky, Doberman, Beagle or Shepherd. Drag to rotate the 3D model. Fit a harness, safety vest or trail pack. Choose a gift, put it inside the box, fold the flaps, tape the seam and attach the label.
 
-Built with HTML Canvas and JavaScript. The start function lays out the route, update handles motion and collisions, and scene draws each frame. Change the speed in update or edit the street names in scene to customize the game.
+## Delivery controls
+
+- Move with ← / → or A / D. On a phone, swipe or use the arrow buttons.
+- Jump with Space, ↑ or a tap. Press P or the pause button to pause.
+- Follow the gold biscuits between the cones. Each biscuit gives 10 points and each of three delivery gates gives 100. The maximum score is 480.
+- Three cone hits end the run. Replay with your current setup or return to the garage.
+
+Built with JavaScript and original low-poly models using Three.js r160 (MIT) from jsDelivr. Open index.html with internet access and WebGL enabled. High scores are stored locally.
