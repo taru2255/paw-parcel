@@ -1,0 +1,119 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paw Parcel · Taruni</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff6dd;color:#402949;font: bold 16px system-ui;display:grid;place-items:center;min-height:100svh}main{width:min(95vw,980px)}header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}header{margin-bottom:16px}h1{margin:0;font:1000 clamp(23px,5vw,46px) system-ui;letter-spacing:-2px}span{color:#ce4937}button{cursor:pointer;background:#fffdf3;border:2px solid;border-radius:12px;color:inherit;font:inherit;padding:8px 14px;box-shadow:0 3px}button:active{transform:translateY(3px)}canvas{display:block;width:100%;border:4px solid;border-radius:22px;box-shadow:0 7px;touch-action:none;cursor:pointer}footer{margin:22px 0;font-size:clamp(11px,2vw,15px)}small{letter-spacing:2px} @media(max-width:550px){button{padding:6px;font-size:13px}small{letter-spacing:0;font-size:11px}}
+</style>
+<main><header><h1>Paw <span>Parcel</span></h1><small id="best"></small><button id="pause">Pause</button></header>
+<canvas width="960" height="510" aria-label="Bun's delivery run. Tap or press Space to jump."></canvas>
+<footer><div>Tap / Space to jump · Twice for a double jump</div><div>Made for Taruni</div></footer></main>
+<script>
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),ink='#402949',cream='#fff9df',red='#ef5340';
+let state='ready',distance=0,y=0,v=0,jumps=0,hearts=3,score=0,shield=0,time=0,items=[],record=0;
+try{record=+localStorage.pawBest||0}catch{}
+function best(){document.querySelector('#best').textContent='BEST  '+record}
+best();
+function box(x,y,w,h,color,r=0,line=0){
+ c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=color;c.fill();
+ if(line){c.strokeStyle=ink;c.lineWidth=line;c.stroke()}
+}
+function oval(x,y,w,h,color){c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fillStyle=color;c.fill()}
+function label(s,x,y,size,color=ink){c.fillStyle=color;c.font='900 '+size+'px system-ui';c.textAlign='center';c.fillText(s,x,y)}
+function stage(){return Math.min(2,Math.floor(distance/3000))}
+function start(){
+ distance=y=v=jumps=shield=score=0;hearts=3;items=[];
+ for(let i=0;i<3;i++){
+  for(let x of [680,1320,1920,2490]){
+   let pos=x+i*3000;
+   items.push({x:pos,type:'water'});
+   for(let j=-1;j<=1;j++)items.push({x:pos+j*66,h:140-Math.abs(j)*32,type:'treat'})
+  }
+  items.push({x:2940+i*3000,type:'mail'})
+ }
+ state='run'
+}
+function act(){
+ if(state==='paused')return toggle();
+ if(state!=='run')return start();
+ if(jumps<2){v=665;jumps++}
+}
+function toggle(){
+ if(state==='run')state='paused';else if(state==='paused')state='run';
+ document.querySelector('#pause').textContent=state==='paused'?'Resume':'Pause'
+}
+canvas.onpointerdown=act;
+document.querySelector('#pause').onclick=e=>{toggle();e.currentTarget.blur()};
+onkeydown=e=>{
+ if(['Space','ArrowUp','KeyP'].includes(e.code)){e.preventDefault();if(!e.repeat)e.code==='KeyP'?toggle():act()}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='run')toggle()});
+function update(dt){
+ distance+=(310+stage()*52)*dt;shield-=dt;
+ v-=1720*dt;y+=v*dt;if(y<=0)y=v=jumps=0;
+ for(let item of items){
+  let dx=item.x-distance;if(item.done||Math.abs(dx)>52)continue;
+  if(item.type==='water'){
+   if(y<10&&shield<=0){hearts--;shield=1;item.done=true}
+  }else if(item.type==='mail'||Math.abs(y+44-item.h)<55){
+   score+=item.type==='mail'?100:10;item.done=true
+  }
+ }
+ if(score>record){record=score;best();try{localStorage.pawBest=score}catch{}}
+ if(!hearts||distance>=9000)state=hearts?'won':'lost'
+}
+// Draw Bun with a wagging tail, swinging feet and a parcel strapped to the saddle.
+function dog(){
+ let wave=Math.sin(time*12),step=y?7:wave*8;
+ c.save();c.translate(156,410-y-(y?0:Math.abs(wave)*3));
+ if(shield>0&&Math.sin(time*28)>0)c.globalAlpha=.48;
+ let fur='#d87832';
+ c.save();c.translate(-35,-33);c.rotate(.6+wave*.3);box(-34,-8,40,16,fur,9,3);oval(-30,0,7,7,cream);c.restore();
+ for(let i of [-1,1])for(let j of [-1,1])box(i*24+j*step-9,-23,19,23,j===1?cream:fur,8,3);
+ box(-46,-57,83,44,fur,22,4);oval(-4,-25,26,9,cream);
+ box(-37,-84,46,32,'#ffa944',5,3);box(-19,-83,10,30,cream);box(9,-58,15,38,red,6,3);
+ box(6,-95,60,62,fur,23,4);box(32,-65,45,30,cream,15,3);
+ oval(71,-61,9,7,ink);oval(51,-76,5,7,ink);oval(52,-78,2,2,'white');
+ box(49,-42,12,16,'#ff8589',6,2);box(0,-86+step*.45,23,43,'#753e37',12,3);
+ box(6,-106,52,19,red,10,3);box(34,-94,40,7,red,4,3);c.restore()
+}
+function scene(){
+ let s=stage(),d=distance;
+ box(0,0,960,510,['#94def1','#ffcca1','#b0a9eb'][s]);
+ oval(803,111,55,55,'#fff1a2');
+ for(let i=0;i<5;i++){
+ let x=(i*290+150-d*.08+1450)%1450-100,h=90+i%3*36;
+ box(x,h,133,26,cream,14);oval(x+49,h,32,29,cream);oval(x+85,h,24,19,cream)
+ }
+ for(let i=0;i<9;i++)oval((i*175+1575-d*.14)%1575-190,330,186,117,i%2?'#78c6a1':'#93d6a2');
+ box(0,330,960,180,'#98cd64');
+ for(let i=0;i<6;i++){
+ let x=(i*340+6800-d*.55)%2040-340;
+ box(x,274,150,83,['#ffe6a0','#ffb9a0','#fff4cf'][i%3],4);
+ box(x-12,245,174,36,['#c85a4d','#516394','#338d88'][i%3],10);
+ box(x+25,302,36,55,'#8b5650',6);box(x+83,300,42,35,'#6b9db0',4,5);
+ box(x+228,256,15,108,'#936447');oval(x+235,264,48,68,'#399670');oval(x+224,244,35,49,'#56b373');
+ for(let j=0;j<6;j++){oval(x+36*j,365,33,23,'#54ac66');oval(x+36*j,360,4,4,cream)}
+ }
+ box(0,395,960,115,'#ffcd8e');box(0,395,960,7,'#ffe8ae');
+ for(let i=0;i<17;i++)box((i*72+9792-d)%1224-35,435+i%3*23,31,7,'#edae76',5);
+ for(let a of items){
+ let x=a.x-d+156;if(x< -70||x>1030||a.done&&a.type==='treat')continue;
+ if(a.type==='water'){oval(x,412,49,12,'#478cb7');oval(x,409,44,9,'#73d6ef');oval(x-13,407,14,2,'white')}
+ else if(a.type==='mail'){box(x,330,10,80,ink);box(x-31,301,69,45,a.done?'#399670':red,10,3);label(a.done?'✓':'✉',x,334,29,cream)}
+ else{oval(x,410-a.h,18,18,ink);oval(x,410-a.h,15,15,'#ffc04e');for(let j of [-1,0,1])oval(x+j*7,405-a.h+Math.abs(j)*3,2,3,ink);oval(x,416-a.h,5,4,ink)}
+ }
+ oval(156,415,56,8,'#74424742');dog();
+ box(20,18,920,54,cream,18,3);
+ label('♥'.repeat(hearts),93,56,31,red);label(['Mint Lane','Mango Street','Moon Park'][s],310,54,23);
+ box(450,40,220,12,'#e2d8c7',6);box(450,40,220*Math.min(1,d/9000),12,'#369976',6);
+ label(items.filter(a=>a.done&&a.type==='mail').length+'/3 ✉',740,54,23);label(score+' pts',867,54,23);
+ if(state!=='run'){
+ box(222,121,516,223,ink,30);box(222,114,516,223,cream,30,4);
+ label({ready:'Run, Bun!',won:'All delivered!',lost:'Wet paws!',paused:'Paws break'}[state],480,183,50);
+ label(state==='ready'?'Deliver 3 parcels. Jump over puddles!':state==='paused'?'Your route is waiting.':score+' points · '+record+' best',480,224,22);
+ box(353,250,254,59,red,18,3);label(state==='ready'?'Start delivery ▶':state==='paused'?'Resume ▶':'Try again ▶',480,288,24,'white')
+ }
+}
+let last=0;
+function frame(t){let dt=Math.min(.04,(t-last)/1000);last=t;if(state!=='paused')time+=dt;if(state==='run')update(dt);scene();requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+</script></html>
