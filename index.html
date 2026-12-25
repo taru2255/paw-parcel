@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Paw Parcel · Taruni</title>
+<title>Paw Parcel</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#fff6dd;color:#402949;font: bold 16px system-ui;display:grid;place-items:center;min-height:100svh}main{width:min(95vw,980px)}header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}header{margin-bottom:16px}h1{margin:0;font:1000 clamp(23px,5vw,46px) system-ui;letter-spacing:-2px}span{color:#ce4937}button{cursor:pointer;background:#fffdf3;border:2px solid;border-radius:12px;color:inherit;font:inherit;padding:8px 14px;box-shadow:0 3px}button:active{transform:translateY(3px)}canvas{display:block;width:100%;border:4px solid;border-radius:22px;box-shadow:0 7px;touch-action:none;cursor:pointer}footer{margin:22px 0;font-size:clamp(11px,2vw,15px)}small{letter-spacing:2px} @media(max-width:550px){button{padding:6px;font-size:13px}small{letter-spacing:0;font-size:11px}}
 </style>
 <main><header><h1>Paw <span>Parcel</span></h1><small id="best"></small><button id="pause">Pause</button></header>
 <canvas width="960" height="510" aria-label="Bun's delivery run. Tap or press Space to jump."></canvas>
-<footer><div>Tap / Space to jump · Twice for a double jump</div><div>Made for Taruni</div></footer></main>
+<footer><div>Tap / Space to jump · Twice for a double jump</div><div>P to pause</div></footer></main>
 <script>
 const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),ink='#402949',cream='#fff9df',red='#ef5340';
 let state='ready',distance=0,y=0,v=0,jumps=0,hearts=3,score=0,shield=0,time=0,items=[],record=0;
