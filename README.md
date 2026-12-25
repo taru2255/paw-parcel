@@ -11,4 +11,4 @@ Pick a Husky, Doberman, Beagle or Shepherd. Drag to rotate the 3D model. Fit a h
 - Follow the gold biscuits between the cones. Each biscuit gives 10 points and each of three delivery gates gives 100. The maximum score is 480.
 - Three cone hits end the run. Replay with your current setup or return to the garage.
 
-Built with JavaScript and original low-poly models using Three.js r160 (MIT) from jsDelivr. Open index.html with internet access and WebGL enabled. High scores are stored locally.
+Built with JavaScript and original low-poly models using Three.js r160 (MIT) from jsDelivr. Open index.html with internet access (software rendering starts automatically if WebGL 2 is unavailable). High scores are stored locally.
