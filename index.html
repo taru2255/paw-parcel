@@ -1,5 +1,5 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Paw Parcel 3D</title>
+<title>Paw Parcel • City Rush</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f4eb;color:#172622;font:16px system-ui,sans-serif}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:18px 4vw;border-bottom:1px solid #17262228}strong{font-size:25px;letter-spacing:-1.4px;font-weight:950;font-style:italic}em{color:#db491c}small,nav,b{font:bold 12px monospace;letter-spacing:1px;text-transform:uppercase}nav{gap:24px;color:#737970}nav .on{color:#be3913;border-bottom:3px solid;padding:7px 0}
 main{margin:4vh auto;width:min(92%,1280px);display:grid;grid-template-columns:1.55fr 1fr;gap:4vw;align-items:center}
@@ -24,9 +24,28 @@ section:not(.pack)::before{content:'';position:absolute;inset:-5%;background:var
 body.play section:before{display:none}
 canvas{position:relative}#tag,#hint{background:#102744eb;color:white;padding:9px 15px}
 #choices .selected{background:#fff0df;box-shadow:inset 0 0 0 2px #e65420}
+nav{gap:6px}nav button{padding:9px 14px;border-radius:30px;font:700 14px system-ui}
+#choices button{min-height:52px}#actions{flex-wrap:wrap}
+#label{line-height:1.6}#status{font-size:15px}h1{font-size:clamp(36px,4.5vw,63px)}
+body[data-zone=care]{background:#e5f6ee}body[data-zone=care] section:before{background:radial-gradient(circle at 70% 17%,#fff4ce 4%,transparent 4.4%),linear-gradient(170deg,#b6eddb,#68c9c3 68%,#e9e6d2 68.2%)}body[data-zone=care] #label{color:#136658}
+body[data-zone=home] section:before{background:linear-gradient(0deg,#e99863 0 21%,transparent 21%),linear-gradient(90deg,#ffffff24 50%,transparent 50%) 0 0/70px 100%,linear-gradient(#ffcb89,#ffe7bb)}
+#pad{gap:5px;left:2%;right:2%}#pad button{min-width:0;flex:1;max-width:114px;padding:14px 5px}#pad button:last-child{background:#ed5324}
+#weather{pointer-events:none;position:absolute;inset:0;opacity:.62}
+.rain{background:repeating-linear-gradient(106deg,transparent 0 18px,#cdeafa 19px,transparent 20px 41px);mask-image:repeating-linear-gradient(10deg,#000 0 11px,transparent 14px 101px);animation:drift .6s linear infinite}
+.snow,.bubbles{background:radial-gradient(circle,#fff 1px,transparent 3px) 10px 3px/67px 78px,radial-gradient(circle,#fff 2px,transparent 4px) 2px 15px/121px 156px;animation:drift 3.2s linear infinite}
+.bubbles{animation-direction:reverse;background:radial-gradient(circle,transparent 4px,#aefeff 5px,transparent 6px) 0 0/103px 156px}
+@keyframes drift{to{background-position:0 156px}}
+#readout{display:inline-block;margin:7px 0;background:#111f39d9;border-radius:20px;padding:6px 14px;color:white;font-weight:750;font-size:13px}
+#meter{height:5px;background:#fff6;border-radius:8px}#meter div{height:100%;background:#bcff36}
+#notice{top:24%;font-size:clamp(13px,2vw,21px);padding:9px 13px;color:white;background:#a12532f5;max-width:97%;white-space:normal;text-align:center;width:max-content;pointer-events:none}#notice button{color:#19352c;margin:4px;pointer-events:auto}
+body.play header{display:none}body.play main{margin:0 auto;width:min(100%,1190px)}body.play section{height:100svh;border-radius:0}
+@media(max-width:760px){nav button{font-size:11px;padding:7px 8px}nav{gap:3px}#choices button{min-height:41px}header strong{font-size:16px}#actions button{padding:11px}aside{padding-bottom:14px}#hud{top:2%}#hud .row{padding:7px;font-size:12px}#pad button{font-size:12px}#notice{top:21%}section{height:36svh}}
+body[data-zone=home] section.dusk:before{background:radial-gradient(circle at 78% 19%,#ffe6a3 5%,transparent 5.5%),linear-gradient(#162454,#985983 74%,#422951 74%)}
+body[data-zone=home] #hint{max-width:92%}
+#pad button:last-child{overflow-wrap:anywhere}
 </style>
 <header><strong>PAW<em>PARCEL</em> ³ᴰ</strong><nav></nav><small id=best></small></header>
-<main><section><canvas></canvas><div id=track hidden></div><b id=tag></b><small id=hint></small><div id=hud></div><div id=notice></div><div id=pad></div></section>
+<main><section><canvas></canvas><div id=weather></div><div id=track hidden></div><b id=tag></b><small id=hint></small><div id=hud></div><div id=notice></div><div id=pad></div></section>
 <aside><b id=label></b><h1></h1><p id=desc></p><div id=choices></div><div id=status></div><div id=actions></div></aside></main>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" integrity="sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O" crossorigin=anonymous></script>
 <script>
@@ -56,7 +75,7 @@ function software(){
  function project(p){return {x:(p.x/p.w+1)*w*.5,y:(1-p.y/p.w)*h*.5,z:p.z/p.w}}
  function cut(a,b){return a.clone().lerp(b,(.09-a.w)/(b.w-a.w))}
  function render(scene,camera){
- pixels.fill(scene.background?0xffffd99f:0);depth.fill(1);scene.updateMatrixWorld();camera.updateMatrixWorld();
+ let sky=scene.background?.getHex()||0;pixels.fill(scene.background?0xff000000|(sky>>16)|(sky&65280)|(sky&255)<<16:0);depth.fill(1);scene.updateMatrixWorld();camera.updateMatrixWorld();
  vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
  frustum.setFromProjectionMatrix(vp);scene.traverseVisible(o=>{
  if(!o.isMesh||!frustum.intersectsObject(o))return;
@@ -237,7 +256,7 @@ const forms=new Map(), skin=new T.MeshStandardMaterial({vertexColors:true,roughn
 let ears=[],tongue,look=0;
 function loft(parent,id,rows,paint,N=18,K=3){
  if(phase===3){N=Math.min(14,N);K=2}
- const key=(phase===3?'run':'pose')+breed+id;
+ const key=(phase===3?'run':'pose')+breed+(phase===5?'care'+pet().style:career.tint?'dye':'reg')+id;
  if(!forms.has(key)){
  let geo=new T.BufferGeometry(),v=[],idx=[],rgb=[],col=new T.Color(),swatches=[],r=0;
  for(let j=0;j<rows.length-1;j++)for(let q=0;q<(j===rows.length-2?K+1:K);q++){
@@ -297,7 +316,8 @@ function jacket(body,base,accent){
 }
 
 function dog(parent,running=false){
- let g=group(parent),[,coat,trim]=breeds[breed],beagle=breed===2,slim=breed===1,husky=breed===0;
+ let g=group(parent),[,coat,trim]=breeds[breed],beagle=[2,4,5].includes(breed),slim=breed===1,husky=breed===0;
+ if(phase===5)coat=[coat,'#d7914a','#818db4','#77422a'][pet().style];
  let body=group(g,0,0,0);legs=[];
  if(!running){
  for(let i=0;i<8;i++)disc(g,['#4d6584','#485f7e','#425976','#3c526f','#354c67','#314660','#293e5a','#23344c'][i],0,.004+i*.0013,0,1.67-i*.123,.002,2.45-i*.15);
@@ -356,13 +376,22 @@ function dog(parent,running=false){
  loft(muzzle,'nose',[[-.192,.002,.001,.626],[-.163,.069,.062,.626],[-.092,.147,.091,.622],[-.037,.145,.079,.616],[-.008,.081,.046,.612],[.001,.001,.001,.611]],'#282036',26,3);
  ball(muzzle,'#746983',-.044,-.041,.694,.091,.027,.016);
  for(let s of [-1,1])ball(muzzle,'#100e20',s*.084,-.111,.694,.044,.027,.018);
+ if(breed===4){for(let j=0;j<4;j++)ball(head,dark,-.23+.127*j,.292+.04*Math.sin(j),.374,.105,.13,.092)}
+ if(phase===5){
+ let a=pet().accessory;
+ if(a===1)for(let j=0;j<3;j++)box(head,gold,.398,.39,.398,.269,.055,.075).rotation.z=j*1.047;
+ if(a===2)disc(head,'#ed4776',0,.3,0,1.13,.102,1.086);
+ if(a===3){for(let k of [-1,1])ball(head,'#eb4d7b',.26+k*.12,.46,.37,.276,.19,.178);ball(head,gold,.26,.46,.436,.121,.135,.106)}
+ }
  if(!phase){
  disc(body,'#e83e37',0,1.437,.716,.923,.172,.956).rotation.x=.29;
  disc(body,'#ffad16',0,1.259,1.148,.25,.082,.25).rotation.x=1.57;
  ball(body,'#fff7ac',0,1.262,1.197,.117,.11,.024)
  }
  if(phase>0){
- let [,base,accent]=outfits[gear];suit(body,base,accent);jacket(body,base,accent);
+ let [,base,accent]=outfits[gear];
+ if(phase!==5&&career.tint){base='#262056';accent='#fa73bf'}
+ suit(body,base,accent);jacket(body,base,accent);
  disc(body,base,0,1.57,.801,.927,.17,.92).rotation.x=.3;
  for(let s of [-1,1]){
   box(body,base,s*.417,1.15,.03,.105,gear===1?.64:.36,1.24);
@@ -450,19 +479,21 @@ canvas.onpointerdown=e=>{
  let r=canvas.getBoundingClientRect(),[x,y]=project(...path()[0]);
  if(Math.hypot(e.clientX-r.left-x,e.clientY-r.top-y)>Math.max(42,Math.min(W,H)*(step===3?.135:.198)))return
  }
+ if(phase===2&&step===0&&!packStart)packStart=performance.now();
  canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,p:point(e),angle};guide()
 };
 canvas.onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId)return;
  let dx=e.clientX-drag.x;
  if(phase===2)packMove(e);
- else if(phase===3){if(!drag.moved&&(Math.abs(dx)>21||drag.y-e.clientY>21)){drag.moved=true;move(Math.abs(dx)>21?Math.sign(dx):0)}}
+ else if(phase===3){let dy=e.clientY-drag.y;if(!drag.moved&&Math.max(Math.abs(dx),Math.abs(dy))>21){drag.moved=true;move(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):dy>0?2:0)}}
  else angle=drag.angle+dx*.014
 };
 canvas.onpointerup=e=>{
  if(!drag||e.pointerId!==drag.id)return;
  if(phase===2)packMove(e);
  if(phase===3&&!drag.moved)move(0);
+ if(phase!==2&&phase!==3&&Math.abs(e.clientX-drag.x)<8)speak('Woof! ♥','happy');
  finishDrag()
 };
 canvas.onpointercancel=()=>finishDrag(true);
@@ -473,35 +504,255 @@ function rebuild(){
 
  if(model)studio.remove(model);model=phase===2?parcel():dog(studio);model.rotation.y=angle
 }
+// Two independent saves. The clinic shares only a per-dog injury flag with the runner.
+function read(key,defaults){try{return {...defaults,...JSON.parse(localStorage.getItem('parcel.'+key)||'{}')}}catch{return defaults}}
+function write(key,data){try{localStorage.setItem('parcel.'+key,JSON.stringify(data))}catch{}}
+const career=read('career',{level:1,credits:100,home:0,vehicle:0,owned:[],skill:0,day:1,evening:false,record:0,secret:false,breed:0,gear:10});
+const clinic=read('injuries',{}),salon=read('care',{chosen:0,pets:{}});
+const save=()=>write('career',career),saveCare=()=>write('care',salon);
+const jobs=[
+ ['Fragile cargo','Keep the glass intact. One unprotected hit breaks it.',150],
+ ['Ice cream','Finish before it melts. Each hit costs 4 seconds.',145],
+ ['Emergency medicine','A tight deadline. Hits cost 2 seconds.',175],
+ ['Secret parcel','Evade the extra patrol drones. Two scans expose you.',165],
+ ['Birthday surprise','Remember the house number and hand over the gift.',130],
+ ['Endless rush','Survive as many checkpoints as possible. Cash out at any time.',0]
+];
+const maps=[
+ ['Neon City','#8fdefc','#31425c','Skybridges and neon signs'],
+ ['Rainy Japan','#67729b','#303754','Rain, lanterns and shrine gates'],
+ ['Snow Mountain','#cef4ff','#94acc9','Frosted pines and snow peaks'],
+ ['Desert Highway','#ffbe7c','#ab6444','Cacti and sandstone arches'],
+ ['Haunted Town','#493667','#302447','Ghosts and crooked graves'],
+ ['Underwater Tunnel','#087597','#144567','Glass ribs and passing fish'],
+ ['Space Station','#121839','#373950','Stars, planets and docking bays'],
+ ['Rooftop City','#ff9578','#585368','High ledges and skyline gaps']
+];
+const bosses=['Titan hound','Drone army','Runaway truck','Collapsing bridge'];
+const powers=['Magnet','Rocket','Shield','Slow time','Super jump'];
+const skins=[['Sky scout','#038797',white],['Copper racer','#d14822','#ffcf69'],['Midnight tech','#1d2459','#f068d2']];
+const rides=['On paws','Hoverboard','Jet scooter'];
+breeds.push(['Dalmatian','#f6efe3','#202436'],['Golden retriever','#de8938','#ffe3af']);
+let job=0,mapId=0,power=2,carePage='',activity='',note='',mood='',until=0,props,stepMini=0,recipe=[],treasure=0,house,paid=0,summary='',packStart=0,training=false,packResult='',checkPet=-1;
+function pet(){return salon.pets[salon.chosen]??={dress:10,food:40,clean:40,style:0,meals:0,accessory:0}}
+function rand(n){return Math.floor(Math.random()*n)}
+function speak(text,emotion='happy',duration=2.1){$('#hint').textContent=text;mood=emotion;until=clock+duration}
+function toast(text){$('#status').textContent=text}
+function go(next){
+ if(next!==2)packResult='';
+ if(next===7&&phase===6&&career.evening){career.day++;career.evening=false;save()}
+ 
+ if(phase===5&&next!==5){breed=career.breed;gear=career.gear;carePage='';checkPet=-1}
+ if(next===5){breed=salon.chosen;gear=pet().dress}
+ if(next===6){training=false;breed=career.breed;gear=career.gear}
+ scene.background=scene.fog=null;phase=next;step=0;angle=.42;drag=null;mood='';note='';drawUI()
+}
+function choose(text,fn,on=false){return button('#choices',text,fn,on?'selected':'')}
+function act(text,fn,main=false){return button('#actions',text,fn,main?'go':'')}
+function title(label,name,desc){$('#label').textContent=label;$('h1').textContent=name;$('#desc').textContent=desc}
 function drawUI(){
- if(phase!==2)drag=null;
+ if(props)studio.remove(props);$('section').classList.remove('dusk');
+ props=group(studio);
+ document.body.dataset.zone=phase===5?'care':phase===6?'home':'city';
+ $('#choices').hidden=false;$('#choices').className='';$('#choices').scrollTop=0;
+ $('section').classList.remove('pack');$('#track').hidden=true;
+ for(let id of ['choices','actions','hud','pad','status','notice','tag','hint'])$('#'+id).replaceChildren();
  document.body.classList.toggle('play',phase===3);studio.visible=phase!==3;world.visible=!studio.visible;
- $('#notice').textContent='';$('#best').textContent='Best • '+record;
- $('nav').innerHTML=['Dog','Gear','Pack','Run'].map((s,i)=>'<span class="'+(Math.min(phase,3)===i?'on':'')+'">'+s+'</span>').join('');
- for(let id of ['choices','actions','hud','pad','status'])$('#'+id).replaceChildren();
- if(phase===3){$("section").classList.remove("pack");$("#tag").textContent=$("#hint").textContent="";begin();return}
- let options=[breeds,outfits,cargo][phase],selected=[breed,gear,gift][phase];
- $('#tag').textContent=phase===2?'Dispatch desk  /  01':breeds[breed][0]+'  /  K-0'+(breed+1);
- $('#hint').textContent='↔ Drag to rotate';
- $('#label').textContent=phase===4?'Route report':'Step 0'+(phase+1)+' / 04';
- $('h1').textContent=phase===4?(lives?'Delivered!':'Try again!'):['Pick your dog.','Gear up.','Pack the box.'][phase];
- $('#desc').textContent=phase===4?score+' points • '+coins+' biscuits • '+deliveries+'/3 drops':['Choose your running partner. Drag the model to check out each breed.','20 looks • Drag to spin your dog.','Choose a delivery item. Follow the arrows with your finger or mouse.'][phase];
- $('#choices').className=phase===1||phase===2?'catalog':'';
- $('#choices').hidden=phase===2&&step>0;
- $('section').classList.toggle('pack',phase===2);
- if(phase===2){$('#hint').textContent=prompts[step];$('#tag').textContent=cargo[gift][0]+'  •  '+step+'/5';}
-
- if(options)options.forEach(([name,a,b],i)=>{
- let el=button('#choices',name,()=>{let scroll=$('#choices').scrollTop;if(!phase)breed=i;else if(phase===1)gear=i;else{gift=i;step=0}drawUI();$("#choices").scrollTop=scroll},selected===i?'selected':'');
- el.insertAdjacentHTML('afterbegin','<i style="background:linear-gradient(110deg,'+a+' 60%,'+b+' 60%)"></i>');el.setAttribute('aria-pressed',i===selected)
- });
- if(phase===2)$('#status').textContent=prompts[step];
- if(phase)button('#actions',phase===4?'Garage':'← Back',()=>{phase=phase===4?0:phase-1;step=0;angle=.42;drawUI()});
- if(phase===2&&step>0)button('#actions','Repack',()=>{step=0;drawUI()});
- if(phase!==2||step===5)button('#actions',phase===4?'Run again →':phase===2?'Start delivery →':phase?'Pack parcel →':'Choose gear →',()=>{
- phase=phase===4?3:phase+1;angle=phase===2?.49:.46;drawUI()
- },'go');
- if(phase===1)$('#choices').scrollTop=Math.max(0,$('#choices .selected').offsetTop-$('#choices button').offsetTop-55);if(phase!==2||!step)rebuild();if(phase===2)layoutPack()
+ $('#best').textContent=phase===5?'Care studio':'Lv '+career.level+' · '+career.credits+' cr';
+ $('nav').replaceChildren();
+ if(phase!==3){
+ button('nav','Home',()=>go(6),phase===6?'selected':'');
+ if(phase===6||phase===5)button('nav','Care Zone',()=>{carePage='';go(5)},phase===5?'selected':'');
+ if(phase!==5)button('nav','Orders',()=>{training=false;go(7)},phase===7?'selected':'')
+ }
+ if(phase===3){begin();return}
+ $('#tag').textContent=breeds[breed][0];$('#hint').textContent='Tap to pet • Drag to rotate';
+ if(phase!==2||!step)rebuild();
+ if(phase===2&&!step){let el=$('#choices');el.scrollTop=0}
+ if(phase===5){care();decorateCare();return}
+ if(phase===6){home();if(!career.evening)speak('Good morning!','wake',1.65);return}
+ if(phase===7){orders();return}
+ if(phase===8){shop();return}
+ if(phase===9){mini();return}
+ if(phase===10){routesMenu();return}
+ if(phase===11){title('Birthday surprise','Which door?','Choose the home on the original order.');
+ for(let i=0;i<4;i++)choose('House '+(21+i),()=>finish(i+21===house,i+21===house?'Surprise delivered!':'Wrong house. The gift was returned.'));return}
+ if(phase===12){brief();return}
+ if(phase===4){
+ title('Evening report · Day '+career.day,won?'Delivered!':job===5?'Run complete':'Try again',summary);
+ toast('Salary +'+paid+' cr  ·  '+score+' pts  ·  Best '+career.record);
+ if(clinic[breed])act('Hospital',()=>{salon.chosen=breed;carePage='Clinic';checkPet=-1;go(5)});
+ act('Home',()=>go(6),true);act('Replay',()=>go(12));speak(won?'Happy dance!':'Another run tomorrow?',won?'dance':'sad',6);return
+ }
+ if(phase===0){
+ title('Delivery • 1 / 4','Pick a runner.','Choose a courier for this order. Two more breeds are in the shop.');
+ breeds.forEach(([n],i)=>{if(i<4||career.owned.includes('dog'+i))choose(n,()=>{career.breed=breed=i;save();drawUI()},i===breed)});
+ act('← Map',()=>go(10));act('Choose gear →',()=>go(1),true);return
+ }
+ if(phase===1){
+ title('Delivery • 2 / 4','Gear up.','Select the working outfit and a power for this run.');
+ wardrobe(false);act('← Dog',()=>go(0));act('Pack parcel →',()=>{packResult='';packStart=0;go(2)},true);return
+ }
+ if(phase===2){
+ layoutPack();$('section').classList.add('pack');$('#tag').textContent=cargo[gift][0]+' · '+step+'/5';$('#hint').textContent=prompts[step];
+ title(training?'Workshop':'Delivery • 3 / 4',training?'Speed pack':'Pack the box.',training?'Complete all five drags in 15 seconds for 20 credits. Timing starts with your first drag.':jobs[job][0]+' • Choose the contents, then follow the arrows.');
+ $('#choices').className='catalog';$('#choices').hidden=step>0;
+ if(!step){
+ cargo.forEach(([n,a,b],i)=>swatch(n,a,b,i===gift,()=>{gift=i;packStart=0;drawUI()}));
+ $('#choices').scrollTop=Math.max(0,$('#choices .selected').offsetTop-$('#choices button').offsetTop-50)
+ }
+ if(step===5&&training&&!packResult){let secs=(performance.now()-packStart)/1000;packResult=secs.toFixed(1)+' s';if(secs<=15){career.credits+=20;packResult+=' • +20 cr';save()}}
+ toast(packResult||prompts[step]);
+ act('← Back',()=>go(training?6:1));if(step)act('Repack',()=>{packResult='';packStart=0;go(2)});
+ if(step===5&&!training)act('Ready →',()=>go(12),true)
+ }
+}
+function swatch(n,a,b,on,fn){
+ let el=choose(n,()=>{let y=$('#choices').scrollTop;fn();$('#choices').scrollTop=y},on);
+ el.insertAdjacentHTML('afterbegin','<i style="background:linear-gradient(110deg,'+a+' 60%,'+b+' 60%)"></i>');
+ el.setAttribute('aria-pressed',on)
+}
+function wardrobe(isCare){
+ $('#choices').className='catalog';
+ outfits.forEach(([name,a,b],i)=>swatch(name,a,b,i===gear,()=>{
+ gear=i;if(isCare){pet().dress=i;saveCare()}else{career.gear=i;save()}drawUI()
+ }));
+ if(!isCare&&career.owned.includes('dye'))choose(career.tint?'Original colour':'Midnight edition',()=>{career.tint=!career.tint;save();drawUI()});
+ let el=$('#choices .selected');if(el)$('#choices').scrollTop=Math.max(0,el.offsetTop-$('#choices button').offsetTop-55)
+}
+function home(){
+ let eve=career.evening;
+ title('Day '+career.day+' • '+(eve?'18:30 / Evening':'07:00 / Morning'),eve?'Back home.':'City Rush',eve?'Your shift is over. Explore the house or sleep until morning.':'Breakfast is on the table. Choose a phone order whenever you’re ready.');
+ $('section').classList.toggle('dusk',eve);
+ $('#tag').textContent=['Starter pad','Garden kennel','Loft house','Sky villa'][career.home];
+ $('#hint').textContent=eve?'Off duty • Tap your dog':'Swipe to turn • Tap to pet';
+ choose(eve?'Sleep & wake up':'Eat breakfast',()=>{if(eve){career.day++;career.evening=false;save();drawUI();speak('Good morning!','wake')}else{snack();speak('Breakfast finished!','eat')}});
+ choose('Shop & build',()=>go(8));
+ choose('Speed packing',()=>{training=true;packStart=0;packResult='';go(2)});
+ for(let a of ['Scent search','Gear repair','Secret room'])choose(a,()=>{activity=a;stepMini=0;treasure=rand(6);recipe=[rand(3),rand(3),rand(3)];go(9)});
+ act('Care Zone',()=>go(5));act('Phone • 6 orders',()=>{training=false;go(7)},true);
+ if(career.home){
+ let hut=group(props,-1.11,0,-.48);hut.scale.setScalar(.67+.07*career.home);
+ box(hut,'#d88844',0,.68,0,1.28,1.35,1.11);box(hut,dark,0,.52,.57,.68,1.04,.03);
+ for(let s of [-1,1])box(hut,'#dc5136',s*.39,1.54,0,.99,.139,1.44).rotation.z=-s*.49;
+ if(career.home>1)box(hut,lime,0,1.23,.6,.8,.13,.09);
+ if(career.home===3)disc(hut,'#8bd9f0',-.43,1.87,0,.2,.72,.2);
+ }
+}
+function orders(){
+ title('Phone • Level '+career.level,'Pick an order.','Each order has its own rules. Boss encounters arrive every fifth level.');
+ $('#choices').className='catalog';
+ jobs.forEach(([n,d,p],i)=>choose(n+' · '+(p?p+' cr':'∞'),()=>{job=i;house=21+rand(4);gift=[1,9,13,17,10,0][i];go(10)}));
+ act('← Home',()=>go(6))
+}
+function routesMenu(){
+ title(jobs[job][0],'Choose a world.',jobs[job][1]+(job===4?' Address • House '+house:''));
+ $('#choices').className='catalog';maps.forEach(([name,sky,road],i)=>swatch(name,sky,road,mapId===i,()=>{mapId=i;drawUI()}));
+ toast(maps[mapId][3]);act('← Phone',()=>go(7));act('Pick dog →',()=>go(0),true)
+}
+function brief(){
+ title(maps[mapId][0]+' • '+(career.level%5?'Level '+career.level:'Boss • '+bosses[bossIndex()]),'Pick a power.',jobs[job][1]+(job===4?' Remember house '+house+'.':'')+' Use one charge with E. Swipe sideways, tap to jump, swipe down to slide.');
+ powers.forEach((n,i)=>choose(n,()=>{power=i;drawUI()},power===i));
+ toast(['Pull in nearby biscuits','Fly over ground hazards','Block the next hit','Slow obstacles and the clock','Jump higher and farther'][power]);
+ act('Repack',()=>{packStart=0;go(2)});act('Start delivery →',()=>go(3),true)
+}
+function shop(){
+ title('Shop • '+career.credits+' credits','Build & upgrade.','Spend delivery earnings here. Your Care Zone has its own free wardrobe.');
+ $('#choices').className='catalog';
+ function buy(name,cost,key,unlock,owned=career.owned.includes(key)){
+ choose(name+' · '+(owned?'Owned':cost+' cr'),()=>{
+ if(owned)return toast('Already unlocked');
+ if(career.credits<cost)return toast('Need '+(cost-career.credits)+' more credits.');
+ career.credits-=cost;if(key)career.owned.push(key);unlock();save();drawUI();toast(name+' unlocked!')
+ })}
+ buy('Build home '+Math.min(3,career.home+1),100,'',()=>career.home++,career.home>=3);
+ buy('Power duration +1s',75,'',()=>career.skill++,career.skill>=4);
+ buy('Midnight outfit set',90,'dye',()=>career.tint=true);
+ for(let i of [4,5])buy(breeds[i][0],140,'dog'+i,()=>{career.breed=breed=i});
+ rides.forEach((n,i)=>{if(!i||career.owned.includes('ride'+i))choose(n,()=>{career.vehicle=i;save();drawUI()},i===career.vehicle);else buy(n,120*i,'ride'+i,()=>career.vehicle=i)});
+ act('Home',()=>go(6))
+}
+function mini(){
+ title('Home arcade',activity,'');act('← Home',()=>go(6));
+ const complete=()=>{career.credits+=15;save();$('#choices').replaceChildren();toast('Complete • +15 credits');speak('Nice work!','dance')};
+ if(activity==='Scent search'){
+ $('#desc').textContent='Find a missing parcel. Sniff a locker for a distance clue.';
+ for(let i=0;i<6;i++)choose('Locker '+(i+1),()=>i===treasure?complete():toast(Math.abs(treasure-i)===1?'Warm • next door':'Cold • move '+(treasure>i?'right':'left')))
+ }else if(activity==='Gear repair'){
+ let parts=['Buckle','Battery','Wheel'];$('#desc').textContent='Repair in this order • '+recipe.map(i=>parts[i]).join(' → ');
+ parts.forEach((n,i)=>choose(n,()=>{stepMini=i===recipe[stepMini]?stepMini+1:0;if(stepMini===3)complete();else toast(stepMini+'/3 fitted')}))
+ }else if(!career.secret){
+ $('#desc').textContent='Unlock the hidden room. Enter the number of paws, ears and tails on one dog, in order.';
+ for(let i of [1,2,3,4])choose(String(i),()=>{stepMini=i===[4,2,1][stepMini]?stepMini+1:0;toast('●'.repeat(stepMini)||'Try again');if(stepMini===3){career.secret=true;save();drawUI()}})
+ }else{
+ $('#desc').textContent='Welcome to the trophy vault. Tap the spinning stars to change their colours.';
+ for(let i=0;i<3;i++){let gem=mesh(props,cone,[lime,orange,white][i],i-1,2.93,0,.33,.49,.33);choose('Gem '+(i+1),()=>gem.material=materials[[lime,orange,white][rand(3)]]||gem.material)}
+ }
+}
+function snack(){
+ disc(props,'#e44e2f',0,.156,1.41,.742,.246,.742);
+ for(let i=-1;i<2;i++)ball(props,'#db9632',i*.16,.285,1.41,.212,.18,.204)
+}
+function care(){
+ const p=pet(),hurt=!!clinic[breed];
+ title('Care Zone • '+breeds[breed][0],carePage||'Dog retreat', 'Fullness '+p.food+'% · Cleanliness '+p.clean+'% · '+(hurt?'Injury needs care':'Healthy'));
+ $('#tag').textContent='CARE ONLY • '+breeds[breed][0];$('#hint').textContent='Tap to pet • Drag to turn';
+ if(hurt){box(props,white,.267,.399,.59,.343,.168,.34);box(props,'#ff4747',.27,.399,.773,.102,.1,.02)}
+ const page=n=>{carePage=n;stepMini=0;checkPet=-1;drawUI()};
+ if(!carePage){
+ for(let n of ['Choose dog','Makeover','Wardrobe','Feed','Kitchen','Bath & brush','Clinic'])choose(n==='Clinic'?'Hospital • '+(hurt?'Treat':'Check-up'):n,()=>page(n));
+ act('Home',()=>go(6));return
+ }
+ act('← Care Zone',()=>page(''));
+ if(carePage==='Choose dog')breeds.forEach(([n],i)=>choose(n,()=>{salon.chosen=breed=i;gear=pet().dress;saveCare();drawUI()},breed===i));
+ if(carePage==='Wardrobe')wardrobe(true);
+ if(carePage==='Makeover'){
+ ['Natural','Honey coat','Silver coat','Cocoa coat'].forEach((n,i)=>choose(n,()=>{p.style=i;saveCare();drawUI()},p.style===i));
+ ['No accessory','Star clip','Headband','Bow'].forEach((n,i)=>choose(n,()=>{p.accessory=i;saveCare();drawUI()},p.accessory===i))
+ }
+ if(carePage==='Feed')for(let n of ['Kibble','Carrot bites','Water','Cooked bowl • '+p.meals])choose(n,()=>{
+ if(n.startsWith('Cooked')){if(!p.meals)return toast('Prepare a bowl in the kitchen.');p.meals--}
+ p.food=Math.min(100,p.food+(n==='Water'?5:25));saveCare();drawUI();snack();speak(n==='Water'?'Slurp!':'Yum!','eat')});
+ if(carePage==='Kitchen'){
+ let order=['Rice','Carrots','Chicken','Stir'];toast('Recipe • '+order.join(' → '));
+ for(let n of ['Stir','Carrots','Rice','Chicken'])choose(n,()=>{if(order[stepMini]!==n)return toast('Next • '+order[stepMini]);if(++stepMini===4){p.meals++;saveCare();stepMini=0;toast('Meal ready! Find it in Feed.');snack()}else toast('Next • '+order[stepMini])})
+ }
+ if(carePage==='Bath & brush'){
+ let cues=['Shampoo','Rinse','Brush','Dry'];toast('Start with shampoo');
+ cues.forEach(n=>choose(n,()=>{
+ if(cues[stepMini]!==n)return toast('Next • '+cues[stepMini]);
+ if(!stepMini)for(let i=0;i<18;i++)ball(props,white,Math.sin(i)*.59,1+rand(15)/10,.8+Math.cos(i)*.66,.23,.23,.23);
+ if(stepMini===1)props.clear();
+ if(stepMini===2){
+ let tool=props.userData.tool=group(props,.79,1.47,.38);
+ box(tool,'#ff8927',0,0,0,.189,.212,.51);box(tool,'#ff8927',0,.281,0,.114,.461,.098);
+ for(let j=-2;j<=2;j++)box(tool,white,-.117,0,j*.093,.133,.153,.043)
+ }
+ speak(n+' done',stepMini===2?'brush':'shake');
+ if(++stepMini===4){p.clean=100;saveCare();stepMini=0;drawUI();toast('Clean and brushed!')}else toast('Next • '+cues[stepMini])
+ }))
+ }
+ if(carePage==='Clinic'){
+ choose('Run check-up',()=>{checkPet=breed;toast(hurt?'Paw injury detected. Select treatment.':'All clear • No injuries.');if(props.userData.tool)props.remove(props.userData.tool);
+ props.userData.tool=box(props,'#57ffe1',0,1.31,1.76,1.62,.042,.05);speak('Check-up complete','scan',1.89)});
+ choose('Treat paw',()=>{if(checkPet!==breed)return toast('Run a check-up first.');if(!hurt)return toast('No treatment needed.');delete clinic[breed];write('injuries',clinic);drawUI();toast('Paw healed • All clear');speak('Feeling better!','dance')})
+ }
+}
+function react(){
+ if(props.userData.tool&&clock>=until)props.userData.tool.visible=false;
+ 
+ model.position.y=0;model.rotation.z=0;head.rotation.x=0;
+ if(phase===9&&career.secret&&activity==='Secret room')props.children.forEach(o=>o.rotation.y=clock*3);
+ if(clock>=until)return;
+ if(mood==='brush'&&props.userData.tool){props.userData.tool.position.z=.56+.48*Math.sin(clock*9);props.userData.tool.position.y=1.37+.13*Math.cos(clock*10)}
+ if(mood==='scan'&&props.userData.tool){props.userData.tool.position.y=1.54+1.27*Math.sin(clock*5);props.userData.tool.visible=until-clock>.1}
+ 
+ let t=until-clock;
+ if(mood==='dance'||mood==='happy'){model.position.y=.14*Math.abs(Math.sin(t*7));model.rotation.z=.071*Math.sin(t*7)}
+ if(mood==='sad')head.rotation.x=.29;
+ if(mood==='shake')model.rotation.y+=.26*Math.sin(t*27);
+ if(mood==='eat')head.rotation.x=.42+.17*Math.sin(t*9);
+ if(mood==='wake')head.rotation.x=.38*Math.min(1,t)
 }
 function button(id,text,fn,cls=''){let b=document.createElement('button');b.textContent=text;b.className=cls;b.onclick=()=>{b.blur();fn()};$(id).append(b);return b}
 let shadow,runner,lane,lives,coins,deliveries,distance,height,speed,paused,shield,objects,blocks;
@@ -510,13 +761,14 @@ function begin(){
  world.clear();objects=[];blocks=[];paused=false;lane=distance=coins=score=deliveries=height=speed=shield=0;lives=3;
  runner=dog(world,true);runner.rotation.y=Math.PI;runner.scale.setScalar(.74);
  shadow=disc(world,'#50595a',0,.023,0,1.22,.022,2.18);
- box(world,'#304160',0,-.11,-36,7.8,.22,105);
+ box(world,maps[mapId][2],0,-.11,-36,7.8,.22,105);
  for(let i=0;i<10;i++){
  let block=group(world);blocks.push(block);
  let mint='#65faff',navy='#172845';
  for(let s of [-1,1]){
  let accent=(s+i)%3?'#ffb04c':mint;
  box(block,'#b2ecff',s*1.16,.011,0,.064,.018,2.24);
+ if(mapId>0){landscape(block,s,i);box(block,aqua,s*3.73,.021,0,.055,.021,8.73);continue}
  box(block,'#546783',s*5,.08,0,2.44,.16,9);
  box(block,mint,s*3.71,.021,0,.063,.026,8.68);
  box(block,navy,s*3.94,.16,0,.18,.2,8.97);
@@ -541,76 +793,260 @@ function begin(){
  for(let j=0;j<3;j++)box(block,navy,s*5.06,2.8+j*.65,-2.37,.72,.23,.07).rotation.z=.45;
  for(let j=0;j<3;j++)box(block,accent,s*(3.12+.11*j),.012,-2.46+j*.51,.051,.01,.35)
  }
- if(!(i%3)){
+ if(mapId===0&&!(i%3)){
  disc(block,navy,0,6.49,1,.59,12,.59).rotation.z=1.57;
  for(let x=-5;x<=5;x+=2)disc(block,'#80b8d0',x,6.49,1,.692,.19,.692).rotation.z=1.57;
  box(block,mint,0,6.12,1,4,.098,.31)
  }
  }
- for(let i=0;i<3;i++){
- for(let j=0;j<6;j++){
- let gap=[0,-1,0,1,0,-1][(j+i)%6],z=i*96+j*13+19;
- for(let l=-1;l<=1;l++){
- let g=group(world),safe=l===gap;
- if(safe){
- disc(g,'#ffbe16',0,.86,0,.83,.15,.83).rotation.x=1.57;
- ball(g,'#fff39b',0,.83,.09,.36,.32,.04);
- for(let a of [-1,0,1])ball(g,white,a*.16,1.05-.05*Math.abs(a),.09,.1,.13,.04)
- }else{
- box(g,dark,0,.08,0,1.16,.16,1);
- mesh(g,cone,orange,0,.63,0,1,1.3,1);disc(g,white,0,.66,0,.5,.15,.5)
- }
- objects.push({g,l,z,safe})
- }}
- let gate=group(world);
- for(let s of [-1,1])box(gate,lime,s*3.56,2.42,0,.3,4.84,.31);
- box(gate,dark,0,4.87,0,7.44,.66,.4);
- for(let k=0;k<=i;k++)box(gate,lime,(k-i/2)*.59,4.87,.22,.38,.37,.04);
- objects.push({g:gate,l:0,z:(i+1)*96,gate:true})
- }
- $('#hud').innerHTML='<div class=row><span id=life></span><span id=route></span><span id=pts></span><div id=pause></div></div>';
- button('#pause','Ⅱ',toggle);for(let [t,k] of [['←',-1],['Jump ↑',0],['→',1]]){let b=button('#pad',t,()=>{});b.onpointerdown=e=>{e.preventDefault();move(k)};b.onclick=e=>{if(!e.detail)move(k)}}
- scene.background=new T.Color('#a5e0fb');scene.fog=new T.Fog('#c8eaf8',20,69);updateRun(0)
+ launch()
 }
-function toggle(){if(phase!==3)return;paused=!paused;$('#pause button').textContent=paused?'▶':'Ⅱ';$('#notice').textContent=paused?'Paused':''}
-function move(n){if(phase!==3||paused)return;if(n)lane=Math.max(-1,Math.min(1,lane+n));else if(!height)speed=8.6}
+let chase=0,won=false,slide=0,charged=true,boost=0,guard=false,scans=0,timeLeft=0,elapsed=0,hitTime=0,lap=0,boss=-1,rival,ride,hazards=[],lastHint='',rushSpeed=0,warning=0;
+const bossIndex=()=>Math.floor(career.level/5-1)%4;
+const hazardNames=['Crossing car','Falling crate','Broken road','Rolling barrel','Low beam','Laser gate','Dog chase','Manhole','Burst pipe','Patrol drone'];
+const laneName=['Left','Middle','Right'];
+const aqua='#6dfbff',red='#ff3943',gold='#ffc341',steel='#29395a';
+function landscape(g,s,i){
+ const x=s*5.3;
+ const pillar=(col,y,z,w,h,d)=>box(g,col,x,y,z,w,h,d);
+ switch(mapId){
+ case 1:
+ box(g,'#262641',s*8,2.8,0,4,5.6,8.6);
+ for(let k=0;k<2;k++){
+ box(g,'#643441',s*7.6,2.3+k*2.7,0,4.9,.34,9);
+ for(let j=-2;j<=2;j++)box(g,'#ffb97b',s*5.96,1.42+2.7*k,j*1.56,.099,1.13,1.17)
+ }
+ pillar('#852326',2,2,.24,4,.23);pillar(red,4,2,2.8,.25,.55);
+ for(let j=0;j<3;j++){ball(g,'#ff5635',x+.64*s*(j-1),3.42,2,.46,.7,.46);disc(g,dark,x+.64*s*(j-1),3.73,2,.29,.1,.29)}break;
+ case 2:
+ mesh(g,cone,'#a1bcd5',s*10,4,0,13,12+i%4,10);mesh(g,cone,white,s*10,8+i%4*.47,0,5,5,5);
+ for(let j=0;j<3;j++){mesh(g,cone,'#1e7063',x,1.27+j,1,2.22-.4*j,2.4,2.22-.4*j);mesh(g,cone,white,x,1.61+j,1,1.68-.34*j,1.89,1.68-.34*j)}break;
+ case 3:
+ for(let k=0;k<3;k++)box(g,['#b85d38','#f9a560','#b05337'][k],s*10,1.5+k*2,-1,6-k,3,5-k);
+ disc(g,'#327b50',x,1.44,2,.45,2.88,.45);for(let j of [-1,1]){box(g,'#327b50',x+.31*j,1.31+j*.28,2,.71,.29,.36);disc(g,'#327b50',x+.63*j,1.65+j*.28,2,.33,.83,.33)}break;
+ case 4:
+ pillar('#443b59',.78,1,.86,1.51,.4);pillar('#908097',1.82,1,.186,1,.18);pillar('#908097',1.92,1,.72,.19,.17);
+ ball(g,'#cee8dd',x,2.66,-2,.81,1.17,.78);for(let j of [-1,1])ball(g,dark,x+.14*j,2.77,-1.63,.114,.216,.077);
+ box(g,'#28253e',s*8,3,0,4,6,7);mesh(g,cone,'#5a3862',s*8,8,0,6,5,7);pillar('#ff9c36',4,0,.82,1.2,.18);break;
+ case 5:
+ if(s===1)ring(g,'#226590',0,0,0,6.4);
+ for(let n=0;n<4;n++)ball(g,n%2?'#d97996':'#229c9e',s*(6.3+n),.93,2-n,.87,2.6+n*.5,.85);
+ for(let j=0;j<3;j++){ball(g,j?gold:orange,x,2+j,j,1.03,.59,.43);mesh(g,cone,orange,x+.63,2+j,j,.6,.49,.22).rotation.z=1.57;ball(g,white,x-.235,2.07+j,j+.2,.15,.15,.15)}break;
+ case 6:
+ pillar(steel,2.93,0,.68,6,.73);pillar(aqua,2.93,.38,.43,5,.064);
+ if(s===1){box(g,steel,0,6,0,11,.47,.65);box(g,aqua,0,5.76,0,7,.04,.18)}
+ ball(g,i%2?'#8946cf':'#ed8265',s*14,7+i%4,0,6,6,6);ring(g,'#ffe1a6',s*14,7+i%4,0,3.75).rotation.x=1.23;
+ for(let j=0;j<9;j++)ball(g,white,s*(5+rand(10)),rand(11),rand(8),.096,.093,.093);break;
+ case 7:
+ box(g,steel,s*10,-4,0,6,10+i%5,6);box(g,'#293853',s*15,1,0,5,9+i%5,8);
+ for(let j=0;j<4;j++)box(g,gold,s*12.44,j*1.45,0,.14,.42,6);pillar('#d73a51',1,1,.074,2,.08);ball(g,red,x,2,1,.22,.22,.22);break
+ }
+}
+function wheels(g){for(let s of [-1,1])for(let z of [-1,1])disc(g,dark,s*.71,.31,z*.61,.54,.22,.54).rotation.z=1.57}
+function enemy(g,t){
+ if(t===0||t===12){
+ box(g,t?orange:red,0,.63,0,1.66,.62,1.57);box(g,steel,0,1.12,0,1.41,.71,1.17);box(g,aqua,0,1.19,.601,1.24,.34,.034);wheels(g);
+ for(let s of [-1,1])box(g,white,s*.56,.64,.81,.31,.19,.08);if(t)box(g,gold,0,1.64,-.47,1.5,1.7,.78)
+ }else if(t===1){
+ box(g,'#bc623a',0,0,0,1.38,1.4,1.39);for(let s of [-1,1])box(g,gold,s*.452,0,0,.13,1.44,1.42)
+ }else if(t===2||t===7||t===13){
+ if(t===7){disc(g,red,0,.067,0,1.94,.12,1.94);disc(g,'#081427',0,.14,0,1.67,.058,1.67)}
+ else{box(g,'#080e21',0,.049,0,7.65,.087,1.91);for(let i=-5;i<6;i++)box(g,orange,.686*i,.115,.86,.32,.08,.19).rotation.y=.34}
+ }else if(t===3){
+ disc(g,orange,0,0,0,1.19,1.43,1.19).rotation.z=1.57;for(let s of [-1,1])disc(g,white,s*.37,0,0,1.23,.124,1.23).rotation.z=1.57
+ }else if(t===4||t===5){
+ for(let s of [-1,1])box(g,steel,s*3.57,1.64,0,.23,3.3,.35);
+ let y=t===4?1.55:.71;box(g,t===4?gold:red,0,y,0,7.31,t===4?.49:.19,.32);
+ for(let j=-4;j<=4;j++)box(g,t===4?dark:'#ffafee',j*.75,y,.17,.23,t===4?.49:.11,.039).rotation.z=.42
+ }else if(t===6||t===10){
+ ball(g,t===6?'#994229':steel,0,.87,0,1.4,1.29,1.66);ball(g,dark,0,1.48,.14,1.44,1.29,1.21);
+ for(let s of [-1,1]){mesh(g,cone,orange,s*.48,2.15,.09,.47,.73,.39);ball(g,red,s*.31,1.58,.709,.3,.146,.12);box(g,steel,s*.42,.39,.12,.34,.78,.5)}
+ }else if(t===8){
+ disc(g,steel,0,.19,0,1.05,.38,1.05);for(let j=-2;j<=2;j++)ball(g,aqua,j*.21,1.05,0,.34,2.2,.41).rotation.z=-j*.186
+ }else{
+ ball(g,steel,0,1.52,0,1.42,.72,.84);ball(g,red,0,1.54,.43,.39,.32,.18);
+ for(let s of [-1,1]){disc(g,aqua,s*.706,1.84,0,.71,.064,.71);box(g,red,s*.41,.83,0,.058,1.26,.064)}
+ }
+}
+function spawn(){
+ objects.forEach(o=>world.remove(o.g));objects=[];
+ let bag=[0,1,2,3,4,5,6,7,8,9];
+ for(let i=bag.length-1;i>0;i--){let j=rand(i+1);[bag[i],bag[j]]=[bag[j],bag[i]]}
+ let lastLane=0;
+ for(let i=0;i<18;i++){
+ let t=bag[i%10],l=rand(3)-1;
+ if(i>=10&&job===3&&i%2===0)t=9;
+ if(boss!==-1&&i>=10&&i%2===0)t=[10,11,12,13][boss];
+ if(boss>=0&&i>=10&&i%2===1)t=[[4,7,5,2],[9,4,9,5],[3,1,3,2],[7,5,7,4]][boss][(i-11)/2];
+ let global=[2,4,5,13].includes(t);
+ if(!global&&i%3===0)l=lastLane;
+ let safe=global?lastLane:l===0?(rand(2)?-1:1):0;
+ lastLane=safe;
+ let g=group(world),threat=group(g),marker=group(g),token=group(g);
+ enemy(threat,t);
+ if(t===13)for(let i=0;i<7;i++)box(threat,'#95a1bc',i*1.07-3.21,.15,0,.996,.124,1.72);
+ if(t===10||t===12)threat.scale.setScalar(1.29);
+ if(t===11)for(let y of [-1,1])enemy(group(threat,y*.49,.95,-.55),9);
+ let z=22+Math.floor(i/6)*112+i%6*16;
+ box(marker,'#f04b42',global?0:l*2.32,.068,0,global?7.2:1.96,.034,1.8);
+ for(let s of [-1,1])box(marker,white,global?0:l*2.32,.094,s*.6,global?7.1:1.86,.015,.059);
+ if(t===1)disc(marker,dark,l*2.32,.106,0,1.47,.014,1.47);
+ disc(token,gold,0,0,0,.66,.15,.66).rotation.x=1.57;ball(token,white,0,0,.081,.31,.31,.056);
+ token.position.set(safe*2.32,global&&t!==4?2.04:.69,0);
+ objects.push({g,threat,marker,token,t,l,z,global,safe,warning:1.42+Math.random()*.37});
+ }
+ for(let i=1;i<=3;i++){
+ let g=group(world);for(let s of [-1,1])box(g,lime,s*3.55,2.25,0,.23,4.52,.29);
+ box(g,steel,0,4.5,0,7.26,.53,.39);
+ for(let k=0;k<i;k++)box(g,lime,(k-(i-1)/2)*.72,4.51,.213,.5,.27,.06);
+ objects.push({g,z:i*112,gate:true})
+ }
+}
+function launch(){
+ chase=0;boss=career.level%5===0?bossIndex():-1;charged=true;guard=false;won=false;slide=boost=scans=elapsed=lap=hitTime=0;lastHint='';
+ timeLeft=job===1?39:job===2?33:Infinity;spawn();
+ ride=group(runner);
+ if(career.vehicle){
+ box(ride,steel,0,-.05,0,1.28,.18,2.47);box(ride,aqua,0,-.154,0,1.15,.06,2.4);
+ for(let s of [-1,1])disc(ride,orange,s*.46,-.06,-1.28,.26,.24,.26).rotation.x=1.57;
+ if(career.vehicle===2){disc(ride,steel,0,.57,1.26,.097,1.32,.097);box(ride,steel,0,1.21,1.26,1.4,.095,.099);for(let s of [-1,1])disc(ride,dark,0,-.19,s*.99,.49,.22,.49).rotation.z=1.57}
+ }
+ $('#hud').innerHTML='<div class=row><span id=life></span><span id=route></span><span id=pts></span><div id=pause></div></div><div id=readout></div><div id=meter><div></div></div>';
+ button('#pause','Ⅱ',toggle);
+ for(let [t,k] of [['←',-1],['Jump',0],['Slide',2],['→',1],[powers[power],3]]){
+ let b=button('#pad',t,()=>{});b.onpointerdown=e=>{e.preventDefault();move(k)};b.onclick=e=>{if(!e.detail)move(k)}
+ }
+ $('#weather').className=['','rain','snow','','','bubbles','',''][mapId];
+ scene.background=new T.Color(maps[mapId][1]);scene.fog=new T.Fog(maps[mapId][1],16,61);updateRun(0)
+}
+function toggle(){
+ if(phase!==3)return;paused=!paused;$('#pause button').textContent=paused?'▶':'Ⅱ';
+ $('#notice').replaceChildren();
+ if(paused){button('#notice','Resume',toggle);button('#notice',job===5?'Cash out':'End run',()=>finish(false,job===5?'Rush completed':'Shift ended early'))}
+}
+function move(n){
+ if(phase!==3||paused)return;
+ if(n===3){if(!charged)return;charged=false;if(power===2)guard=true;else boost=5+career.skill;return}
+ if(n===2){speed=-9;slide=.78;return}
+ if(n)lane=Math.max(-1,Math.min(1,lane+n));
+ else if(!height){slide=0;speed=boost>0&&power===4?11.6:8.75}
+}
+function finish(success,why){
+ if(phase!==3&&phase!==11)return;
+ won=success;summary=why;paused=false;
+ paid=job===5?Math.floor(distance/9)+coins*2:success?jobs[job][2]+coins*2+(boss>=0?100:0):0;
+ if(success||job===5&&distance>=336)career.level++;
+ career.evening=true;career.credits+=paid;career.record=Math.max(career.record,score);save();
+ $('#weather').className='';go(4)
+}
+function impact(t){
+ if(shield>0)return;
+ if(guard){guard=false;shield=.92;return}
+ shield=.94;hitTime=.84;lives--;clinic[breed]=true;write('injuries',clinic);
+ if(job===0)return finish(false,'Fragile cargo broke.');
+ if(job===1)timeLeft-=4;if(job===2)timeLeft-=2;
+ if(job===3&&(t===9||t===11)&&++scans===2)return finish(false,'Two drone scans exposed the parcel.');
+ if(!lives)finish(false,'Out of hearts.')
+}
 function updateRun(dt){
  if(paused)return;
- distance+=dt*(9+deliveries*1.6);shield-=dt;
- speed-=dt*19;height=Math.max(0,height+dt*speed);if(!height)speed=0;
- runner.position.x+=(lane*2.32-runner.position.x)*Math.min(1,dt*17);runner.position.y=height+.055*Math.abs(Math.sin(clock*14));
- shadow.position.x=runner.position.x;runner.visible=shield<=0||Math.sin(clock*30)>-.42;
- legs.forEach((leg,i)=>leg.rotation.x=height?.48:Math.sin(clock*16)*(i===1||i===2?.68:-.68));
+ boost=Math.max(0,boost-dt);hitTime-=dt;let active=boost>0?power:-1;
+ dt*=active===3?.54:1;slide=Math.max(0,slide-dt);elapsed+=dt;timeLeft-=dt;
+ if(timeLeft<=0)return finish(false,job===1?'Ice cream melted.':'Medicine arrived too late.');
+ chase=Math.max(0,chase-dt);rushSpeed=(chase>0?1.85:0)+10.65+Math.min(3,(career.level-1)*.23)+Math.min(3,deliveries*.43)+career.vehicle*.48;
+ distance+=dt*rushSpeed;shield-=dt;
+ let local=distance-336*lap,flight=active===1;
+ speed-=dt*20;height=Math.max(0,height+dt*speed);if(!height)speed=0;
+ let up=flight?3.18:height+(career.vehicle?.26:0);
+ runner.position.x+=(lane*2.32-runner.position.x)*Math.min(1,dt*18);
+ runner.position.y=up+.042*Math.abs(Math.sin(clock*14));runner.scale.y=slide?.321:.74;
+ shadow.position.x=runner.position.x;runner.visible=true;
+ legs.forEach((leg,i)=>leg.rotation.x=career.vehicle?0:height?.46:Math.sin(clock*16)*(i===1||i===2?.68:-.68));
  tail.rotation.z=Math.sin(clock*10)*.44;
- head.rotation.x=height?-.1:.042*Math.sin(clock*28);
- head.rotation.z=(lane*2.32-runner.position.x)*.077;
+ head.rotation.x=height?-.1:.042*Math.sin(clock*28)+(elapsed>21?.125:0);
+ head.rotation.z=hitTime>0?Math.sin(clock*25)*.49:(lane*2.32-runner.position.x)*.077;
  ears.forEach((e,i)=>e.rotation.x=.11*Math.sin(clock*14+i*.45));
- runner.rotation.z=-(lane*2.32-runner.position.x)*.084;
+ runner.rotation.z=-(lane*2.32-runner.position.x)*.084+(mapId===1&&elapsed%9<.48?.084*Math.sin(clock*29):0);
  runner.rotation.x=height?speed*.028:.017*Math.sin(clock*28);
- 
- blocks.forEach((g,i)=>g.position.z=(distance+90-i*9)%90-77);
+ blocks.forEach((g,i)=>{g.position.z=(distance+90-i*9)%90-77;g.visible=g.position.z<12&&g.position.z>-59});
+ let prompt='',nearest=Infinity;
  for(let o of objects){
- let z=distance-o.z;o.g.position.set(o.l*2.32,0,z);o.g.visible=!o.done&&z<5&&z>-69;
- if(o.done||z<-.54)continue;
- if(o.gate){deliveries++;score+=100;o.done=true;continue}
- if(Math.abs(runner.position.x-o.l*2.32)<.84&&height<(o.safe?1.1:.93)){
- if(o.safe){coins++;score+=10;for(let other of objects)if(other.z===o.z&&!other.safe)other.passed=true}else if(!o.passed&&shield<=0){lives--;shield=1}
- o.done=true
- }else if(z>.45)o.done=true
+ let z=local-o.z;o.g.position.z=z;o.g.visible=z<6&&z>-58;
+ if(o.gate){if(!o.done&&z>=0){o.done=true;deliveries++;score+=100}continue}
+ if(!o.g.visible)continue;
+ let {t,l,threat:g}=o,eta=-z/rushSpeed,switched=eta<o.warning;
+ let p=Math.max(0,Math.min(1,1-eta/o.warning));
+ o.marker.visible=switched&&!o.done;g.visible=switched;
+ g.position.x=o.global?0:l*2.32;
+ if(t===0||t===12)g.position.x+=(l<=0?-1:1)*7*(1-p)**3;
+ if(t===1)g.position.y=.82+7*(1-p)**2;
+ if(t===3){g.position.y=.63;g.rotation.x=clock*6}
+ if(t===5)g.position.y=.24*Math.sin(clock*5);
+ if(t===8)g.scale.y=.5+.5*p;
+ if(t===6||t===10){g.rotation.y=0;g.position.y=.12*Math.abs(Math.sin(clock*11));g.position.z=-z*(1-p)-2*(1-p);
+ if(switched&&z<0)chase=Math.max(chase,t===10?4.4:2.2)}
+ if(t===12){g.position.z=6*(1-p);g.rotation.z=.061*Math.sin(clock*15)}
+ if(t===11){g.rotation.z=.23*Math.sin(clock*5);g.position.y+=.41*Math.cos(clock*7)}
+ 
+ if(t===9||t===11){g.position.y=.21*Math.sin(clock*6);g.position.x+=Math.sin(clock*4)*(1-p)}
+ if(t===13){
+ g.rotation.x=z>0?Math.min(1,z*.3):0;
+ g.children.slice(12).forEach((panel,i)=>{let drop=Math.max(0,p-.38-i*.07);panel.position.y=.14-6*drop;panel.rotation.x=drop*2})
  }
- $('#life').textContent='♥'.repeat(lives);$('#route').textContent=routes[Math.min(deliveries,2)]+' · '+deliveries+'/3';$('#pts').textContent=score+' pts';
- $('#notice').textContent=shield>0?'−1 ♥':distance<12?'←   ↑   →':deliveries&&distance%96<10?'Delivered +100':'';
- if(!lives||deliveries===3){
- record=Math.max(score,record);try{localStorage.pp3d=record}catch{}
- scene.background=scene.fog=null;phase=4;angle=.42;drawUI()
+ if(switched&&!o.done&&eta<nearest){
+ nearest=eta;let action=t===4?'SLIDE':o.global?'JUMP':(t===3||t===7?'Jump or dodge':'Dodge')+' · '+laneName[l+1];
+ prompt=(t>=10?bosses[t-10]:hazardNames[t])+' • '+action
  }
+ if(o.done||z<-.39)continue;
+ if(active===0||Math.abs(runner.position.x-o.safe*2.32)<.87&&Math.abs(up+.7-o.token.position.y)<1.46){coins++;score+=10;o.token.visible=false}
+ o.done=true;
+ let inLane=o.global||Math.abs(runner.position.x-l*2.32)<1.02;
+ let avoids=flight||(t===4?slide>0&&height<.15:up>([0,1,6,8,9,10,11,12].includes(t)?2.4:.9));
+ if(inLane&&!avoids)impact(t);
+ if(phase!==3)return
+ }
+ if(local>=336){
+ if(job===5){lap++;charged=true;spawn()}
+ else if(job===4){$('#weather').className='';go(11);return}
+ else return finish(true,'All three gates cleared.')
+ }
+ $('#life').textContent='♥'.repeat(lives);
+ $('#route').textContent=(boss>=0?bosses[boss]:maps[mapId][0])+' · '+deliveries+(job===5?'':'/3');
+ $('#pts').textContent=score+' pts';
+ $('#readout').textContent=(Number.isFinite(timeLeft)?Math.ceil(timeLeft)+'s • ':'')+(job===3?'Scans '+scans+'/2 • ':'')+(guard?'Shield ready':boost>0?powers[power]+' '+Math.ceil(boost)+'s':charged?'E • '+powers[power]:'Power used');
+ $('#meter div').style.width=Math.min(100,local/3.36*1)+'%';
+ $('#notice').textContent=hitTime>0?'Dizzy • −1 ♥':prompt||(chase>0?'Chase! Speed up':local<13&&boss!==-1?bosses[boss]:'');
+ if(job===5&&!paused)$('#route').textContent='Endless · '+Math.floor(distance)+' m';
+ 
+ $('#pad button:last-child').disabled=!charged
 }
-onkeydown=e=>{if(phase!==3||e.repeat)return;let k=e.code;if(['Space','ArrowLeft','ArrowRight','ArrowUp','KeyP','KeyA','KeyD'].includes(k)){e.preventDefault();if(k==='KeyP')toggle();else move(['ArrowLeft','KeyA'].includes(k)?-1:['ArrowRight','KeyD'].includes(k)?1:0)}};
+onkeydown=e=>{
+ if(phase!==3||e.repeat)return;
+ let k={ArrowUp:0,Space:0,ArrowDown:2,KeyS:2,ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1,KeyE:3,KeyP:4,Escape:4}[e.code];
+ if(k!==undefined){e.preventDefault();k===4?toggle():move(k)}
+};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)toggle()});
 let last=0,W,H;
+function decorateCare(){
+ let room=group(props,-1.08,0,-.41);
+ if(carePage==='Clinic'){
+ box(room,white,0,1.11,0,.89,1.85,.55);
+ box(room,'#529f9f',0,.67,.286,.757,.76,.043);
+ for(let i of [.139,.56])box(room,'#ee4343',0,1.49,.322,i,.699-i,.063);
+ for(let j=0;j<3;j++)box(room,white,0,.51+j*.174,.32,.58,.044,.026)
+ }else if(carePage==='Kitchen'||carePage==='Feed'){
+ disc(room,'#e78446',0,.44,0,.92,.82,.92);disc(room,white,0,.86,0,.93,.05,.93);
+ for(let j=0;j<5;j++)ball(room,j%2?lime:orange,Math.sin(j*6.7)*.26,.94,Math.cos(j*6.7)*.26,.19,.216,.205)
+ }else{
+ disc(room,'#d27857',0,.389,0,.641,.737,.641);
+ for(let j=-2;j<=2;j++)ball(room,j%2?'#318b68':'#54b573',j*.134,1.02+.08*(2-Math.abs(j)),0,.23,.83,.322).rotation.z=-j*.356;
+ }
+}
+
 function frame(t){
  let dt=Math.min(.05,(t-last)/1000);last=t;clock+=dt;
  if(phase===3)updateRun(dt);
+ if(phase===2&&training&&packStart&&step<5)$('#tag').textContent='PACK • '+((performance.now()-packStart)/1000).toFixed(1)+' s';
  if(W!==canvas.clientWidth||H!==canvas.clientHeight){W=canvas.clientWidth;H=canvas.clientHeight;renderer.setSize(W,H,false);camera.aspect=W/H}
  if(phase===3){
  camera.fov=62;camera.position.set(runner.position.x*.38,3.6,Math.max(6.25,4.1/camera.aspect));camera.lookAt(0,1.36,-7.8)
@@ -625,9 +1061,9 @@ function frame(t){
  tongue.position.y=-.335+.015*Math.sin(clock*6);
  ears.forEach((e,i)=>e.rotation.z=(i?1:-1)*(.027*Math.sin(clock*3)+.129*Math.pow(Math.max(0,Math.sin(clock*2+i)),32)));
  eyes.forEach((e,i)=>e.userData.iris.position.x=(i?-1:1)*.017+.022*Math.sin(clock*.9));
- eyes.forEach(e=>e.scale.y=1-.95*Math.pow(Math.max(0,Math.cos(clock*1.64)),680));tail.rotation.z=Math.sin(clock*7)*.5}
+ eyes.forEach(e=>e.scale.y=1-.95*Math.pow(Math.max(0,Math.cos(clock*1.64)),680));tail.rotation.z=Math.sin(clock*7)*.5;react()}
  }
  camera.updateProjectionMatrix();camera.updateMatrixWorld();guide();renderer.render(scene,camera);requestAnimationFrame(frame)
 }
-drawUI();requestAnimationFrame(frame)
+go(6);requestAnimationFrame(frame)
 </script></html>
